@@ -10,7 +10,7 @@ An open-source AI agent skill for UXP developers. Find functional and visual bug
 [![MIT License](https://img.shields.io/badge/license-MIT-7c6cf2.svg)](LICENSE)
 [![Node.js](https://img.shields.io/badge/Node.js-20%2B-5fa04e.svg)](https://nodejs.org/)
 
-[Get started](#get-started) · [Real findings](#real-findings-across-adobe-hosts) · [Workflow](#review-workflow)
+[Install for Claude Code, Codex, Cursor or Gemini CLI](#get-started) · [Real findings](#real-findings-across-adobe-hosts) · [Workflow](#review-workflow)
 
 </div>
 
@@ -61,50 +61,100 @@ A separate functional walkthrough also detected silently skipped malformed input
 
 ## Get started
 
-### 1. Install the skill
+**Open your UXP plugin project in your coding agent.** Install the skill once, then start each review from chat.
 
-Requires **Node.js 20+**, **Python 3.11+**, and Git. Install the companion Playground checkout for interactive browser reviews.
+### 1. Install from chat
+
+Paste this request into your agent with file and network access enabled. Replace `<destination>` with the folder for your agent below.
+
+```text
+Install UXP Plugin Reviewer from https://github.com/ThisIsMrAli/uxp-plugin-reviewer.
+Copy the complete .claude/skills/uxp-plugin-reviewer directory into <destination>/
+and verify that uxp-plugin-reviewer/SKILL.md, scripts and references are present.
+Check Node.js 20+, Python 3.11+ and Git. Set up UXP Playground from
+https://github.com/ThisIsMrAli/uxp-playground for interactive previews,
+install its dependencies and Playwright Chromium, and build it.
+Show me the installed paths and flag any missing prerequisites.
+```
+
+| Agent | All my projects | Current project only |
+| --- | --- | --- |
+| [Claude Code](https://code.claude.com/docs/en/skills) | `~/.claude/skills` | `.claude/skills` |
+| [Codex](https://developers.openai.com/codex/skills/) | `~/.agents/skills` | `.agents/skills` |
+| [Cursor](https://cursor.com/docs/context/skills) | `~/.cursor/skills` | `.cursor/skills` |
+| [Gemini CLI](https://geminicli.com/docs/cli/skills/) | `~/.gemini/skills` | `.gemini/skills` |
+
+**Codex shortcut** · If you already have Playground, use the built-in skill installer directly in chat.
+
+```text
+$skill-installer Install https://github.com/ThisIsMrAli/uxp-plugin-reviewer/tree/main/.claude/skills/uxp-plugin-reviewer
+```
+
+### 2. Start a review in chat
+
+Start a fresh session in the plugin project after installation. Pick your agent below.
+
+**Claude Code** · Enter the slash command.
+
+```text
+/uxp-plugin-reviewer Review this plugin for Marketplace and open the live dashboard.
+```
+
+**Codex** · Type `$` to select the skill or paste the full request.
+
+```text
+$uxp-plugin-reviewer Review this plugin for Marketplace and open the live dashboard.
+```
+
+**Cursor** · In Agent chat, type `/`, select `uxp-plugin-reviewer`, then add your request.
+
+```text
+Review this plugin for Marketplace and open the live dashboard.
+```
+
+**Gemini CLI** · Ask for the skill by name.
+
+```text
+Use the uxp-plugin-reviewer skill to review this plugin and open the live dashboard.
+```
+
+### 3. Follow the live review
+
+Inspect the running panel, change its dimensions or theme, and send feedback through the dashboard. Add a specific goal in chat to guide the review.
+
+- **Audit only** — “Check the shipping CCX against the current build. Leave my source untouched.”
+- **Fix and verify** — “Reproduce the reported bugs, fix them in source, rebuild and replay the failing steps.”
+- **Prepare a listing** — “Capture populated panel states and draft the Marketplace listing. Flag any missing publisher details.”
+
+<details>
+<summary>Optional manual installation from a checkout</summary>
+
+Use **Node.js 20+**, **Python 3.11+** and **Git**. Run these commands once in a directory where you keep developer tools. Playground powers the interactive preview and screenshot checks.
 
 ```sh
 git clone https://github.com/ThisIsMrAli/uxp-plugin-reviewer.git
 git clone https://github.com/ThisIsMrAli/uxp-playground.git
-
 cd uxp-playground
 npm install
 npx playwright install chromium
 npm run build
-
 cd ../uxp-plugin-reviewer
-node install-agents.mjs --global
 ```
 
-The installer links the skill for Codex, Claude Code, Cursor and other supported agents. Keep the checkout in place so the links stay valid. Run without `--global` for project-local links. Set `UXP_PLAYGROUND_DIR` to the absolute path if Playground lives elsewhere.
+Keep both checkouts in place. If Playground lives elsewhere, set `UXP_PLAYGROUND_DIR` to its absolute path in your agent’s environment.
 
-### 2. Open any existing UXP plugin project
-
-Invoke the skill in your coding agent with the scope you need.
-
-```text
-$uxp-plugin-reviewer Review this plugin for Adobe Marketplace.
-Exercise the main user workflows, find and fix reproducible issues,
-verify the release package, and prepare the listing.
-```
-
-Other useful requests include reviewing a release CCX without making changes, verifying Adobe rejection reasons after a resubmission fix, or running a focused UI and UX review with screenshot evidence.
-
-### 3. Follow the live review
-
-The agent opens the dashboard, updates progress, presents findings, and handles the repair and approval loop. Inspect the running plugin, change its dimensions or theme, and send feedback directly from the dashboard.
-
-For a terminal-driven session, start from the reviewer checkout.
+Choose one command to link the skill. Replace `--global` with `--project "/path/to/my-plugin"` for a single project.
 
 ```sh
-npm run review -- start --project /path/to/plugin --channel marketplace --mode dashboard
-npm run review -- dashboard start
-npm run review -- session next
+node install-agents.mjs --global --agent claude
+node install-agents.mjs --global --agent codex
+node install-agents.mjs --global --agent cursor
+node install-agents.mjs --global --agent gemini
 ```
 
-Use the returned `--out` path to resume a specific session. Pass `--scope review` for review only, `--scope fix` for authorized repairs, or `--ccx /path/to/release.ccx` to select the shipping package.
+For all configured user directories, including Windsurf, Continue, Factory and Kiro, use `node install-agents.mjs --global`. Update linked installations with `git pull --ff-only` in the reviewer checkout.
+
+</details>
 
 ## Review workflow
 

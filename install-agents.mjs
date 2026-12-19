@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { parseArgs } from "node:util";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -56,7 +57,7 @@ function linkSkill(parent, target, useRelative) {
   }
   if (current?.isSymbolicLink()) fs.unlinkSync(dest);
   else if (current) throw new Error(`${dest} already exists and is not a symlink.`);
-  fs.symlinkSync(useRelative ? path.relative(path.dirname(dest), target) : target, dest);
+  fs.symlinkSync(useRelative ? path.relative(fs.realpathSync(parent), target) : target, dest);
 }
 
 if (!fs.existsSync(path.join(canonical, "SKILL.md"))) {
@@ -64,10 +65,25 @@ if (!fs.existsSync(path.join(canonical, "SKILL.md"))) {
   process.exit(1);
 }
 
-for (const agent of projectAgents) linkSkill(path.join(repo, agent), canonical, true);
-
-if (process.argv.includes("--global")) {
-  for (const agent of globalAgents) linkSkill(path.join(os.homedir(), agent), canonical, false);
+const { values } = parseArgs({ options: {
+  global: { type: "boolean" },
+  project: { type: "string" },
+  agent: { type: "string" },
+  help: { type: "boolean" }
+} });
+const targets = { claude: ".claude/skills", codex: ".agents/skills", cursor: ".cursor/skills", gemini: ".gemini/skills" };
+if (values.help) {
+  console.log("node install-agents.mjs [--global | --project PATH] [--agent claude|codex|cursor|gemini]");
+  process.exit(0);
 }
-
-process.stdout.write(`Linked ${skillName} into ${projectAgents.length} project agent folders.\n`);
+if (values.global && values.project !== undefined) throw new Error("Choose --global or --project PATH.");
+if (values.agent !== undefined && !Object.hasOwn(targets, values.agent)) throw new Error("Unknown agent. Run with --help.");
+const root = values.global ? os.homedir() : path.resolve(values.project ?? repo);
+if (values.project === "" || !fs.statSync(root).isDirectory()) throw new Error("Choose an existing project directory.");
+const folders = values.agent ? [targets[values.agent]] : values.global ? globalAgents : [".claude/skills", ...projectAgents];
+for (const folder of folders) {
+  const parent = path.join(root, folder);
+  if (path.join(parent, skillName) === canonical) continue;
+  linkSkill(parent, canonical, !values.global);
+  console.log("Linked", path.join(parent, skillName));
+}
