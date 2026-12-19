@@ -7,6 +7,7 @@ import { checkEntryDocument, reviewSource } from "./source-review.mjs";
 
 export const urls = {
   manifest: "https://developer.adobe.com/uxp/guides/explanation/concepts/manifest/",
+  button: "https://developer.adobe.com/uxp/uxp-api/reference-js/global-members/html-elements/html-button-element/",
   package: "https://developer.adobe.com/uxp/guides/how-to/distribution/package/",
   review: "https://developer.adobe.com/uxp/guides/how-to/distribution/review-guidelines/",
   listing: "https://developer.adobe.com/uxp/guides/how-to/distribution/listing/",
@@ -83,17 +84,23 @@ function checkManifest(manifest, { add, has, expectedId, marketplace }) {
     if (!relativeAsset(file)) add("asset-path", "error", `${key} must point to a relative file inside the plugin bundle.`);
     else if (!has(file)) add("asset-missing", "error", `${key} references a missing file or case mismatch: ${file}.`);
   };
+  const missingIconVariants = new Set();
   const checkIcon = (key, icon) => {
     const file = typeof icon?.path === "string" ? icon.path.replace(/^\.\//, "") : icon?.path;
     if (!relativeAsset(file)) return checkAsset(key, file);
     const extension = path.posix.extname(file);
     const stem = extension ? file.slice(0, -extension.length) : file;
-    const declared = Array.isArray(icon.scale) && icon.scale.length ? icon.scale : [1];
+    const suffix = stem.match(/@(\d+(?:\.\d+)?)x$/);
+    const base = suffix ? stem.slice(0, -suffix[0].length) : stem;
+    const declared = Array.isArray(icon.scale) && icon.scale.length ? icon.scale : [suffix ? Number(suffix[1]) : 1];
     const scales = [...new Set(declared.filter((size) => typeof size === "number" && Number.isFinite(size) && size > 0))];
     if (scales.length !== new Set(declared).size) add("icon-scale", "error", key + " declares an invalid scale.");
     for (const scale of scales) {
-      const variant = stem + "@" + scale + "x" + extension;
-      if ((scale !== 1 || !has(file)) && !has(variant)) {
+      const variant = suffix && Number(suffix[1]) === scale ? file : base + "@" + scale + "x" + extension;
+      const unscaled = base + extension;
+      const identity = JSON.stringify([key, variant]);
+      if ((scale !== 1 || !has(unscaled)) && !has(variant) && !missingIconVariants.has(identity)) {
+        missingIconVariants.add(identity);
         add("asset-missing", "error", key + " has no file for " + scale + "× scale: " + variant + ".");
       }
     }

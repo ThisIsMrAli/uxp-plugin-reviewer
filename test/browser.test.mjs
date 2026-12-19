@@ -235,3 +235,22 @@ test("does not mistake the covered panel behind a visible alertdialog for broken
     await browser.close();
   }
 });
+
+
+test("reports a closed dialog rendered by CSS and recognizes a negative action as an exit", { skip: !enabled }, async () => {
+  const { chromium } = createRequire(path.join(playground, "package.json"))("playwright");
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 320, height: 600 } });
+    await page.setContent(`<button>Open export</button><dialog id="export-dialog" style="display:block"><p>Export settings</p><button>Don't export</button></dialog>`);
+    const leaked = await measurePanel(page);
+    assert.ok(leaked.some((item) => item.code === "closed-dialog-visible" && item.selector === "#export-dialog"));
+    await page.addStyleTag({ content: "dialog:not([open]) { display: none !important; }" });
+    assert.ok(!(await measurePanel(page)).some((item) => item.code === "closed-dialog-visible"));
+    await page.locator("dialog").evaluate((dialog) => dialog.showModal());
+    const opened = await measurePanel(page);
+    assert.ok(!opened.some((item) => item.code === "closed-dialog-visible" || item.code === "dialog-no-exit"));
+  } finally {
+    await browser.close();
+  }
+});

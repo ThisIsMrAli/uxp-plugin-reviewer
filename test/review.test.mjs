@@ -6,6 +6,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { recheckScopes } from "../.claude/skills/uxp-plugin-reviewer/scripts/lib/preview.mjs";
 import { inspectListing } from "../.claude/skills/uxp-plugin-reviewer/scripts/lib/listing.mjs";
+import { auditProject } from "../.claude/skills/uxp-plugin-reviewer/scripts/lib/audit.mjs";
 import { scanPlugin } from "../.claude/skills/uxp-plugin-reviewer/scripts/lib/scan.mjs";
 
 const valid = {
@@ -84,6 +85,27 @@ test("recognizes Adobe manifest icon density suffixes and reports a missing decl
   const [issue] = scanPlugin({ project, channel: "direct" }).findings;
   assert.equal(issue.id, "asset-missing");
   assert.match(issue.message, /plugin@2\.5x\.png/);
+  manifest.icons = [
+    { path: "icons/plugin@1x.png", scale: [1, 2], theme: ["dark"] },
+    { path: "icons/plugin@2x.png", scale: [1, 2], theme: ["light"] }
+  ];
+  fs.writeFileSync(path.join(project, "manifest.json"), JSON.stringify(manifest));
+  assert.equal(scanPlugin({ project, channel: "direct" }).findings.length, 0);
+  fs.unlinkSync(path.join(project, "icons", "plugin@2x.png"));
+  const explicitFindings = scanPlugin({ project, channel: "direct" }).findings;
+  assert.equal(explicitFindings.length, 1);
+  const [explicit] = explicitFindings;
+  assert.equal(explicit.id, "asset-missing");
+  assert.match(explicit.message, /plugin@2x\.png/);
+  assert.doesNotMatch(explicit.message, /@1x@2x/);
+});
+
+test("treats native HTML buttons as visual review advisories", (t) => {
+  const { project } = fixture(t);
+  fs.appendFileSync(path.join(project, "index.html"), "<button>Open dialog</button>");
+  const audit = auditProject({ project, plan: { host: "phxs", permissions: [] }, starterChecks: false });
+  const finding = audit.findings.find((item) => item.id === "host-button");
+  assert.equal(finding?.severity, "warn");
 });
 
 test("replays open defects first and supports targeted polish once defects are settled", () => {

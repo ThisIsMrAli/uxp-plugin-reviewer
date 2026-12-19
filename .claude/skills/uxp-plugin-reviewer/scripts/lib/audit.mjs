@@ -320,9 +320,9 @@ function checkHostDocument(findings, files) {
       fix: "Use flex and margins in the host document. The page inside a WebView may use grid and gap."
     });
     reportMatch(findings, file, text, /<button\b/, {
-      id: "host-button",
-      text: "A plain button takes the host skin, so the panel CSS does not control it.",
-      fix: "Use sp-button. variant=\"cta\" for the one main action, secondary for the rest."
+      id: "host-button", severity: "warn",
+      text: "Native HTML buttons use host styling. Review readability, states and consistency in the target panel.",
+      fix: "Keep native buttons where intentional. Use Spectrum buttons where the design needs Spectrum variants."
     });
   }
 }
@@ -335,7 +335,7 @@ function reportMatch(findings, file, text, pattern, finding) {
     if (finding.when && !finding.when(match)) continue;
     const line = lineOf(text, match.index);
     if (/audit-ignore/.test(lines[line - 1] || "")) continue;
-    add(findings, { id: finding.id, file, line, text: finding.text, fix: finding.fix });
+    add(findings, { id: finding.id, severity: finding.severity || "error", file, line, text: finding.text, fix: finding.fix });
     return;
   }
 }

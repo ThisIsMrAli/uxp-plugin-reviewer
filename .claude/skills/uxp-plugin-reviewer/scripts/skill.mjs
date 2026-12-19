@@ -151,7 +151,7 @@ async function review(action, flags, out) {
             : item.text,
           suggestion: item.id === "permission-missing"
             ? "Trace callers in the shipped bundle. Add only the permission required by a real feature." : item.fix,
-          source: { kind: "source-analysis", ...(item.id.startsWith("permission-") ? { url: urls.manifest } : {}) }
+          source: { kind: "source-analysis", ...(item.id.startsWith("permission-") ? { url: urls.manifest } : item.id === "host-button" ? { url: urls.button } : {}) }
         });
       }
       for (const item of types.findings.filter((entry) => !cited.has(entry.file + ":" + entry.line))) {

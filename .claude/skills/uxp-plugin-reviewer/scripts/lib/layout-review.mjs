@@ -46,6 +46,12 @@ export async function measurePanel(frame) {
     if (!dialog && !scope.innerText.trim() && ![...scope.querySelectorAll(`${interactive},img,svg,canvas,video`)].some(isVisible)) {
       add("panel-blank", scope, "The panel shows no visible text, controls, or media.");
     }
+    for (const closed of scope.querySelectorAll("dialog:not([open])")) {
+      const box = closed.getBoundingClientRect();
+      const inViewport = box.right > 0 && box.left < viewport.width && box.bottom > 0 && box.top < viewport.height;
+      if (inViewport && isVisible(closed)) add("closed-dialog-visible", closed,
+        "A closed dialog is visible before it is opened. Check CSS display rules and whether it covers underlying controls.");
+    }
     if (dialog) {
       const box = dialog.getBoundingClientRect();
       const style = getComputedStyle(dialog);
@@ -54,7 +60,7 @@ export async function measurePanel(frame) {
       if (exceedsWidth || exceedsHeight) add("oversize-dialog", dialog, `“${label(dialog)}” is larger than the panel and its outer container does not scroll.`);
       const exits = [...dialog.querySelectorAll(interactive)].filter((control) =>
         isVisible(control) && !control.matches("[disabled],[aria-disabled=true]") &&
-        /^(?:close|dismiss|cancel|back|done|ok|no thanks|×|✕|x)(?:\b|$)/i.test(label(control)));
+        /^(?:close|dismiss|cancel|back|done|ok|no thanks|don['’]t|do not|decline|×|✕|x)(?:\b|$)/i.test(label(control)));
       if (!exits.length) add("dialog-no-exit", dialog, "The dialog has no visible close, cancel, back, or confirmation control. Check whether a keyboard or host-native exit is available.");
       for (const exit of exits) {
         if (!/^(?:close|dismiss|×|✕|x)$/i.test(label(exit))) continue;
