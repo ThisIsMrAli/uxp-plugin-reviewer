@@ -117,10 +117,12 @@ const plural = (n, word) => (n === 1 ? word : `${word}s`);
 const cap = (text) => String(text).charAt(0).toUpperCase() + String(text).slice(1);
 const clean = (label) => String(label).replace(/\s*\(recommended\)\s*$/i, "");
 const suggested = (option) => /\(recommended\)\s*$/i.test(option.label);
+const isWarning = (severity) => severity === "warn" || severity === "warning";
 const sevWord = (severity) => ({ error: "Error", warn: "Warning", pattern: "Pattern", fixed: "Fixed", open: "Open", skipped: "Skipped" }[severity] || severity);
 const sevIcon = (severity) => ({ error: "x", warn: "alert", pattern: "info", fixed: "check", open: "info" }[severity] || "info");
 
 function badge(kind, text) {
+  if (isWarning(kind)) kind = "warn";
   return h("span", { class: "sev", "data-k": kind }, icon(sevIcon(kind), 3), text || sevWord(kind));
 }
 
@@ -137,10 +139,10 @@ function derived() {
   const present = new Set(findings.map((finding) => `${finding.id}|${finding.file}|${finding.message}`));
   const baseline = session()?.baseline || [];
   const notes = session()?.notes || [];
-  const bugs = notes.filter((note) => note.severity === "error" || note.severity === "warn");
+  const bugs = notes.filter((note) => note.severity === "error" || isWarning(note.severity));
   return {
     errors: findings.filter((f) => f.severity === "error"),
-    warnings: findings.filter((f) => f.severity === "warn"),
+    warnings: findings.filter((f) => isWarning(f.severity)),
     patterns: findings.filter((f) => f.severity === "pattern"),
     fixed: baseline.filter((entry) => !present.has(entry.key)),
     total: baseline.length,
@@ -213,6 +215,7 @@ el.tabs.addEventListener("keydown", (event) => {
   const at = ids.indexOf(ui.tab);
   const next = event.key === "ArrowRight" ? ids[(at + 1) % ids.length] : event.key === "ArrowLeft" ? ids[(at + ids.length - 1) % ids.length] : null;
   if (!next) return;
+  event.preventDefault();
   ui.tab = next;
   ui.tabPinned = true;
   paintTabs();
@@ -313,13 +316,14 @@ function createWorkbench() {
   const form = h("form", { class: "live-form", onsubmit: submit },
     field("Type", kind), field("Comment", comment), context, drop, filePicker, attachments,
     h("div", { class: "live-form-actions" }, send, status));
+  const feedbackSide = h("section", { class: "live-side", "aria-labelledby": "live-feedback-title" },
+    h("h3", { id: "live-feedback-title" }, "Your feedback"), form, waiting, comments);
   el.workbench.append(
     h("header", { class: "live-head" }, h("div", null, h("h2", { id: "live-title" }, "Live plugin preview"), progress), version),
     h("div", { class: "live-layout" },
       h("section", { class: "live-panel", "aria-label": "Interactive panel" },
         controls, stage, previewError),
-      h("section", { class: "live-side", "aria-labelledby": "live-feedback-title" },
-        h("h3", { id: "live-feedback-title" }, "Your feedback"), form, waiting, comments)),
+      feedbackSide),
     review,
     h("details", { class: "live-details" }, h("summary", null, "Recent activity"), activity)
   );
@@ -466,7 +470,7 @@ function createWorkbench() {
     previewError.textContent = `Preview error: ${data.payload.message.slice(0, 400)}`;
   });
 
-  return { preview, stage, version, progress, activity, controls, panelField, panelSelect, follow, kind, form, waiting, comments, review, previewError, applyView, updateAnchor };
+  return { preview, stage, version, progress, activity, controls, panelField, panelSelect, follow, kind, form, waiting, comments, feedbackSide, review, previewError, applyView, updateAnchor };
 }
 
 function paintWorkbench() {
@@ -497,6 +501,7 @@ function paintWorkbench() {
   const version = shown ? `Version ${shown.revision} · ${shown.draft ? "Draft" : "Checked build"}` : "Waiting for the first build";
   live.version.textContent = version;
   live.controls.hidden = !shown;
+  live.follow.hidden = Boolean(finished() && !model.pinned);
   live.follow.textContent = model.pinned ? "Resume updates" : "Pause updates";
   live.follow.setAttribute("aria-pressed", String(model.pinned));
   if (model.pinned && shown?.id !== latest?.id) live.version.textContent += " · Update available";
@@ -526,6 +531,7 @@ function paintWorkbench() {
   live.form.hidden = !workbench.acceptsComments;
   live.waiting.hidden = workbench.acceptsComments || finished();
   live.waiting.textContent = "The preview is closed for comments.";
+  live.feedbackSide.hidden = !workbench.acceptsComments && finished() && !feedback.length;
   region(live.kind, JSON.stringify(workbench.kinds), () => Object.entries(workbench.kinds)
     .map(([value, text]) => h("option", { value, text })));
   region(live.comments, JSON.stringify(feedback), () => feedback.length ? [
@@ -853,7 +859,10 @@ function paintStats() {
   if (flags.panel) {
     tiles.push({ tone: d.bugsOpen.length ? "bad" : audit ? "ok" : "work", icon: "bug", k: "Notes open", v: audit || d.bugsOpen.length || d.bugsFixed.length ? d.bugsOpen.length : "–", s: audit ? `${d.bugsFixed.length} fixed, ${audit.screens ?? 0} ${plural(audit.screens ?? 0, "screen")} recorded` : "Recorded so far" });
   }
-  tiles.push({ tone: "work", icon: "layers", k: "Steps done", v: `${done}/${list.length}`, s: s?.startedAt ? "Running for " : "", since: s?.startedAt });
+  const endedAt = list.find((step) => step.id === "done")?.endedAt;
+  const duration = endedAt && s?.startedAt ? `Completed in ${dur(Date.parse(endedAt) - Date.parse(s.startedAt))}` : "";
+  tiles.push({ tone: "work", icon: "layers", k: "Steps done", v: `${done}/${list.length}`,
+    s: duration || (s?.startedAt ? "Running for " : ""), since: duration ? null : s?.startedAt });
   region(el.stats, JSON.stringify(tiles.map((tile) => [tile.v, tile.s, tile.tone])), () => tiles.map((tile) =>
     h("article", { class: "card stat", "data-tone": tile.tone }, h("div", { class: "k" }, icon(tile.icon, 2.6), tile.k), h("div", { class: "v", text: String(tile.v) }),
       h("div", { class: "s" }, tile.since ? [tile.s, h("span", { "data-since": tile.since, text: dur(nowMs() - Date.parse(tile.since)) })] : tile.s))));
@@ -1184,18 +1193,20 @@ function findingsPane() {
 }
 
 function findingRow(finding) {
+  const sourceUrl = finding.source?.url || finding.url;
+  const origin = finding.source?.kind || finding.origin;
   return h("li", { class: "finding" },
     badge(finding.severity),
     h("div", null,
       h("p", { class: "msg", text: finding.message || finding.id }),
       h("p", { class: "where", text: `${finding.id}  ${finding.file}${finding.line ? `:${finding.line}` : ""}` }),
-      finding.origin === "compiler" ? h("p", { class: "where", text: "TypeScript compiler" }) : null,
+      origin === "compiler" ? h("p", { class: "where", text: "TypeScript compiler" }) : null,
       finding.suggestion ? h("details", null, h("summary", { text: "Suggested edit" }), h("pre", { text: finding.suggestion })) : null),
-    finding.url ? h("a", { class: "ext", href: finding.url, target: "_blank", rel: "noopener", text: finding.origin === "review-pattern" ? "Source" : "Guideline" }) : h("span"));
+    sourceUrl ? h("a", { class: "ext", href: sourceUrl, target: "_blank", rel: "noopener", text: origin === "review-pattern" ? "Source" : "Guideline" }) : h("span"));
 }
 
 function fixedRow(entry) {
-  return h("li", { class: "finding" }, badge("fixed"), h("div", null, h("p", { class: "msg", text: entry.id }), h("p", { class: "where", text: entry.file })), h("span"));
+  return h("li", { class: "finding" }, badge("fixed"), h("div", null, h("p", { class: "msg", text: entry.message || entry.id }), h("p", { class: "where", text: `${entry.id}  ${entry.file}` })), h("span"));
 }
 
 function panelPane() {
@@ -1226,7 +1237,7 @@ function bugCard(note) {
   const [message, fix] = String(note.text).split(" Fix: ");
   const where = note.source ? `${note.source.file}:${note.source.line}` : "";
   const first = note.status === "open"
-    ? note.severity === "error" ? badge("error", "Bug") : note.severity === "warn" ? badge("warn", "Warning") : badge("open", "Open")
+    ? note.severity === "error" ? badge("error", "Bug") : isWarning(note.severity) ? badge("warn", "Warning") : badge("open", "Open")
     : note.status === "fixed" ? badge("fixed", note.fixedBy === "developer" ? "Confirmed by you" : /^fb\d/.test(note.id) ? "Fixed. Check it again" : "Confirmed fixed") : badge("open", "Skipped");
   return h("li", { class: "bug", "data-status": note.status },
     h("div", null,
@@ -1245,9 +1256,12 @@ function listingPane() {
   const s = session();
   const shots = (s?.shots || []).filter((shot) => shot.kind === "listing");
   if (!s?.listing && !shots.length) return h("p", { class: "empty", text: "Nothing here yet." });
-  return h("div", null, s.listing ? suppliedCopy(s.listing) : null,
-    s.listing?.issues?.length ? h("ul", { class: "list" }, s.listing.issues.map((issue) => h("li", { text: issue }))) : null,
-    shots.length ? h("div", { class: "shots" }, shots.map((shot) => h("figure", null, h("img", { src: fileUrl(shot.file), alt: shot.label, width: shot.width, height: shot.height }), h("figcaption", null, h("a", { href: fileUrl(shot.file), download: shot.label, text: `Download ${shot.label} · ${shot.width}×${shot.height}` }))))) : null);
+  return h("div", { class: "listing-pane" },
+    s.listing ? h("section", null, h("h3", null, "Listing details"), suppliedCopy(s.listing)) : null,
+    s.listing?.issues?.length ? h("section", { class: "listing-blockers" }, h("h3", null, "Submission requirements remaining"),
+      h("ul", null, s.listing.issues.map((issue) => h("li", { text: issue })))) : null,
+    shots.length ? h("section", null, h("h3", null, "Marketplace screenshots"),
+      h("div", { class: "shots" }, shots.map((shot) => h("figure", null, h("img", { src: fileUrl(shot.file), alt: shot.label, width: shot.width, height: shot.height }), h("figcaption", null, h("a", { href: fileUrl(shot.file), download: shot.label, text: `Download ${shot.label} · ${shot.width}×${shot.height}` })))))) : null);
 }
 
 function activityPane() {

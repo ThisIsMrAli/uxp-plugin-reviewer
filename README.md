@@ -2,21 +2,21 @@
 
 # UXP Plugin Reviewer
 
-### Find, fix and verify UXP plugin issues before release.
+### Ship Adobe UXP plugins with a verified release.
 
-An open-source agent skill for Adobe Creative Cloud plugin developers. Review your manifest, source code, release CCX, interactive panel and Marketplace submission materials in one live session.
+An open-source AI review skill for Adobe Creative Cloud plugin developers. Find bugs across your source, release CCX and interactive panel, repair them, rebuild and retest, and prepare your Adobe Marketplace submission in one live review.
 
 [![GitHub Actions](https://github.com/ThisIsMrAli/uxp-plugin-reviewer/actions/workflows/tests.yml/badge.svg)](https://github.com/ThisIsMrAli/uxp-plugin-reviewer/actions/workflows/tests.yml)
 [![MIT License](https://img.shields.io/badge/license-MIT-7c6cf2.svg)](LICENSE)
 [![Node.js](https://img.shields.io/badge/Node.js-20%2B-5fa04e.svg)](https://nodejs.org/)
 
-[Get started](#get-started) · [How it works](#how-the-review-works) · [Real plugin tests](#tested-on-real-plugins)
+[Get started](#get-started) · [Real review examples](#real-review-examples) · [How it works](#how-the-review-works)
 
 </div>
 
-![Live UXP Plugin Reviewer dashboard showing a populated Photoshop sample panel, workflow progress, captured states and developer feedback](docs/images/dashboard.png)
+![Live UXP Plugin Reviewer dashboard showing a populated Premiere Pro subtitle editor, completed workflow, test coverage, marked findings and retest links](docs/images/dashboard.png)
 
-*The actual local reviewer dashboard, running a Photoshop sample in UXP Playground.*
+*Real Premiere Pro reviewer session. The rebuilt subtitle panel is interactive in UXP Playground, here populated with four demo subtitles. The completed review preserves its original captures, findings and verification.*
 
 ## What it does
 
@@ -35,7 +35,7 @@ An open-source agent skill for Adobe Creative Cloud plugin developers. Review yo
 
 Requires **Node.js 20+**, **Python 3.11+**, and Git. For interactive panel previews, install the companion [UXP Playground](https://github.com/ThisIsMrAli/uxp-playground).
 
-Clone both repositories into sibling directories:
+Clone both repositories into sibling directories.
 
 ```sh
 git clone https://github.com/ThisIsMrAli/uxp-plugin-reviewer.git
@@ -63,7 +63,7 @@ $uxp-plugin-reviewer Review this plugin for Adobe Marketplace.
 Fix reproducible issues, verify the release CCX, and prepare the listing.
 ```
 
-You can also use it for a review-only pass or a rejected submission:
+You can also use it for a review-only pass or a rejected submission.
 
 > Review my release CCX against the attached rejection reasons. Show findings in the live dashboard.
 
@@ -92,28 +92,53 @@ Use the returned `--out` path to resume a specific session. Pass `--scope review
 7. **Prepare the listing** · Generate and validate the requested metadata and screenshots, then collect revision and approval decisions.
 8. **Finish the report** · Record verified fixes, findings, test coverage and remaining submission blockers.
 
-### Findings with evidence
+## Real review examples
 
-<div align="center">
-  <table>
-    <tr>
-      <th>Before · Measured overflow</th>
-      <th>After · Repaired and polished</th>
-    </tr>
-    <tr>
-      <td><img src="docs/images/marked-finding.png" alt="Numbered red annotation marking horizontal overflow in an InDesign panel" width="300"></td>
-      <td><img src="docs/images/verified-finding.png" alt="The repaired InDesign panel with consistent spacing and readable wrapping" width="300"></td>
-    </tr>
-  </table>
-</div>
+These findings come from actual review sessions on existing plugins. Each issue has a source or interaction that triggered it, and verified fixes have evidence from a new build.
 
-Both captures come from the official InDesign panel starter during a real reviewer test. The defect was reproduced, the scratch source was repaired, and the panel was replayed across sizes and themes.
+### 1. Prevent shipping an outdated CCX
 
-### Submission materials
+The reviewer compared the bytes of JavaScript in the packaged **Premiere Pro subtitle editor** with the selected build. The release archive contained different runtime code even though the project had a working build. Shipping that archive could undo recent fixes.
 
-The Marketplace step prepares a listing draft with name, subtitle, description, keywords, categories, version notes and reviewer instructions. It renders genuine panel captures at Adobe's required screenshot dimensions and validates image formats, size limits and required publisher fields. Copy and screenshots have independent approval and revision stages.
+![Actual fixed release-package finding with mismatched runtime asset evidence](docs/images/package-rebuilt.png)
 
-See [Adobe's Marketplace instructions](https://developer.adobe.com/uxp/guides/how-to/distribution/listing/) and the [submission reference](.claude/skills/uxp-plugin-reviewer/references/submission.md).
+The agent ran the plugin's own tests, production build and CCX packaging command. All seven project tests passed. A fresh archive scan cleared the discrepancy, and the full panel walkthrough used the new CCX.
+
+### 2. Find an interaction bug and prove the repair
+
+The editor displayed an error asking for subtitle text even after the developer entered valid text. The agent reproduced the interaction and marked the exact status message. After a source edit, it ran a targeted replay and the wider six-view walkthrough of adding, editing, validating and removing subtitles.
+
+| Before · Valid edit leaves an error | After · Confirmed on rebuilt CCX |
+| :--- | :--- |
+| ![Original footer with the incorrect error outlined in red](docs/images/marked-finding.png) | ![Replayed footer showing Updated subtitle](docs/images/verified-finding.png) |
+
+*Actual screenshot crops of the same status region before and after the fix.*
+
+![Dashboard evidence showing a linked marked screenshot, retest and coverage status](docs/images/coverage.png)
+
+### 3. Catch silent data loss, even when the UI looks successful
+
+A separate walkthrough imported an SRT file containing a valid cue and a malformed cue. Only one row appeared, and the success message failed to mention the skipped cue.
+
+![The original import success message reporting a single imported subtitle](docs/images/mixed-import.png)
+
+The reviewer recorded the reproducible data-loss issue as open, providing a concrete repair target. This review also exercised invalid imports, export, multilingual text and scrolling through long lists.
+
+### 4. Surface permissions and source advisories with context
+
+The same Premiere project contained a helper that can open an external link, but its manifest lacked the `launchProcess` permission. The reviewer linked the applicable Adobe guidance and suggested tracing the shipped callers before granting permissions.
+
+![Actual source advisory showing the affected file, suggested edit and Adobe guideline link](docs/images/source-advisory.png)
+
+The reviewer also reports workspace TypeScript diagnostics, identifies the affected files, and checks whether changes actually reach the release bundle. This helps the developer prioritize real release defects and avoid unnecessary permission changes.
+
+### 5. Prepare the Marketplace handoff
+
+Once the release has been reviewed, the dashboard gathers listing copy, reviewer instructions, required publisher details and validated screenshot exports. The agent can revise the copy and images independently based on your feedback.
+
+![Actual Marketplace handoff showing drafted listing fields, remaining submission requirements and downloadable 1360 by 800 screenshots](docs/images/listing-review.png)
+
+The Premiere review generated a listing draft and two valid 1,360 × 800 PNGs. It kept missing publisher details and icons visible as submission requirements, even after the review workflow finished. See the [submission reference](.claude/skills/uxp-plugin-reviewer/references/submission.md) and [Adobe's listing instructions](https://developer.adobe.com/uxp/guides/how-to/distribution/listing/).
 
 ## Tested on real plugins
 

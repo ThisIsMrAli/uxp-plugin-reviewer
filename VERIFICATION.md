@@ -68,3 +68,10 @@ Three independent GPT-6 Luna agents completed dashboard-mode Marketplace review 
 - The final full automated suite passed 14 of 14 tests with Chromium enabled, including the new regressions. All five listing PNG files from the three actual runs were checked at 1,360 × 800 and below Adobe's file size limit.
 
 These results cover the tested plugins and Playground interactions. The sample reports retain their outstanding release evidence. Native Adobe host behavior was outside the requested workflow.
+
+## Dashboard UI and UX regression review
+
+- Reopened the real completed Premiere Pro review and the active Photoshop preview fixture. Checked the control alignment, custom dimensions, dropdown spacing, capture filmstrip, preview overflow, source findings, notes, activity and Marketplace handoff.
+- Verified all four detail tabs in Chromium at viewport widths of 390, 768, 1024, 1280, 1440 and 1600 pixels in light and dark themes. The page had no horizontal overflow in those checks. A deliberately wider plugin remains horizontally scrollable inside its preview at its exact selected dimensions.
+- The Premiere dashboard initially omitted all 14 source advisories because it recognized the older `warn` severity only. The corrected dashboard shows those advisories and their available Adobe guideline links. Completed session duration also remains fixed after closing.
+- Added browser regression assertions for responsive control layout, custom dimensions, source warning and guideline visibility, and completed session duration. Updated the README with real reviewed package and interaction findings, screenshot crops, and submission evidence.

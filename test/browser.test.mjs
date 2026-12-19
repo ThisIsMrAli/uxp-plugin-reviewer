@@ -62,6 +62,7 @@ for (const name of ["manifest.json", "index.html", "main.js"]) fs.copyFileSync(n
     test: 'node --check main.js', build: 'node ../build.mjs', ccx: 'python3 ../pack.py .'
   } }));
   execFileSync("python3", [packScript, project]);
+  fs.appendFileSync(entry, "<!-- Workspace revision after packaging -->");
   call("start", "--project", project, "--ccx", ccx, "--mode", "dashboard", "--scope", "fix");
   const sourceRecord = path.join(scratch, "sources.json");
   fs.writeFileSync(sourceRecord, JSON.stringify([{ id: "manifest", url: "https://developer.adobe.com/uxp/guides/explanation/concepts/manifest/", freshness: "fresh" }]));
@@ -89,7 +90,33 @@ for (const name of ["manifest.json", "index.html", "main.js"]) fs.copyFileSync(n
     page.on("pageerror", (error) => errors.push(error.message));
     await page.goto(dashboard.url);
     await page.getByTitle("Interactive plugin preview").waitFor();
+    await page.getByRole("tab", { name: /Findings/ }).click();
+    await page.getByRole("button", { name: /Warnings [1-9]/ }).click();
+    const packageWarning = page.locator(".finding").filter({ hasText: "ccx-build-payload-mismatch" });
+    await packageWarning.getByRole("link", { name: "Guideline" }).waitFor();
+    assert.match(await packageWarning.getByRole("link", { name: "Guideline" }).getAttribute("href"), /developer\.adobe\.com/);
     const interactive = page.getByRole("region", { name: "Interactive panel" });
+    const themeControl = interactive.getByRole("combobox", { name: "Theme", exact: true });
+    const sizeControl = interactive.getByRole("combobox", { name: "Size", exact: true });
+    assert.equal(await themeControl.evaluate((element) => getComputedStyle(element).appearance), "none");
+    await sizeControl.selectOption("custom");
+    await page.getByLabel("Width in px").fill("400");
+    await page.getByLabel("Height in px").fill("300");
+    await page.getByLabel("Height in px").press("Tab");
+    await page.waitForFunction(() => document.querySelector(".live-stage iframe")?.width === "400");
+    for (const width of [1600, 1280, 768, 390]) {
+      await page.setViewportSize({ width, height: 1000 });
+      const dimensions = await page.evaluate(() => ({
+        document: document.documentElement.scrollWidth,
+        controls: document.querySelector(".live-controls").scrollWidth,
+        controlsWidth: document.querySelector(".live-controls").clientWidth,
+        frame: document.querySelector(".live-stage iframe").width
+      }));
+      assert.equal(dimensions.document, width, `Dashboard must not overflow at ${width}px`);
+      assert.equal(dimensions.controls, dimensions.controlsWidth, "Controls must wrap without clipping");
+      assert.equal(dimensions.frame, "400", "Responsive layout preserves the selected panel width");
+    }
+    await page.setViewportSize({ width: 1280, height: 900 });
     await interactive.getByRole("combobox", { name: "Theme", exact: true }).selectOption("light");
     await interactive.getByRole("combobox", { name: "Size", exact: true }).selectOption("narrow");
     await page.getByLabel("Comment", { exact: true }).fill("Settings overflows in narrow light mode.");
@@ -180,6 +207,7 @@ for (const name of ["manifest.json", "index.html", "main.js"]) fs.copyFileSync(n
     const closed = call("finish", "--summary", "Fixture review recorded. Publisher information is pending.");
     assert.match(fs.readFileSync(closed.report, "utf8"), /fixed.*horizontal-overflow/);
     await page.getByRole("heading", { name: "Submission blocked" }).waitFor();
+    assert.match(await page.getByLabel("Summary").innerText(), /Completed in/);
     await page.getByRole("tab", { name: /Findings/ }).click();
     const panelFindings = page.getByRole("region", { name: "Panel findings" });
     await panelFindings.getByRole("button", { name: "View red mark 1" }).click();
