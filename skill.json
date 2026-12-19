@@ -1,0 +1,27 @@
+{
+  "name": "uxp-plugin-reviewer",
+  "displayName": "UXP Plugin Reviewer",
+  "description": "Reviews Adobe UXP plugins and CCX packages before distribution. Follow the panel walkthrough, findings, and retests on a live dashboard or in chat.",
+  "author": "uxp-plugin-reviewer",
+  "license": "MIT",
+  "keywords": [
+    "adobe",
+    "uxp",
+    "ccx",
+    "marketplace",
+    "review"
+  ],
+  "platforms": [
+    "claude",
+    "cursor",
+    "codex",
+    "gemini",
+    "windsurf",
+    "copilot",
+    "opencode",
+    "continue",
+    "agents"
+  ],
+  "skillPath": ".claude/skills/uxp-plugin-reviewer",
+  "install": "node install-agents.mjs --global"
+}

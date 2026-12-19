@@ -1,0 +1,11 @@
+.DS_Store
+node_modules/
+coverage/
+*.log
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+__pycache__/
+.uxp-plugin-reviewer/
+review-output/
