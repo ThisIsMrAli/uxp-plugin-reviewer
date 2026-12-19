@@ -35,13 +35,13 @@ The review workflow is driven by your project's manifest, source, commands and a
 
 ### Photoshop · A closed dialog covers the panel
 
-In Adobe's official [UI Kitchen Sink sample](https://github.com/AdobeDocs/uxp-photoshop-plugin-samples/tree/d937f1a/ui-kitchen-sink), a confirmation dialog was rendered before the user opened it. The dialog's buttons and text overlapped the City selector, radio buttons and other controls. The reviewer marks the unexpected dialog and the overflowing panel content directly in the screenshot.
+In Adobe’s [UI Kitchen Sink sample](https://github.com/AdobeDocs/uxp-photoshop-plugin-samples/tree/d937f1a/ui-kitchen-sink), **Vectorize Images?** appeared before anyone clicked **Open Dialog**. Its text ran through the City dropdown and its buttons covered the radio controls.
 
-| Before · Dialog obstructs unrelated controls | After · Controls work independently |
-| :--- | :--- |
-| <img src="docs/images/marked-finding.png" width="320" alt="Red numbered findings highlight a closed dialog rendering over City, radio controls and other UI in Adobe's sample"> | <img src="docs/images/verified-finding.png" width="320" alt="The same 320 by 620 panel after repair, with accessible navigation and normal dialog controls"> |
+| Before · Overlapping controls | After · Panel repaired | Replay · Dialog opened |
+| :---: | :---: | :---: |
+| ![Finding 2 marks the dialog drawn across the City dropdown and radio buttons](docs/images/photoshop-dialog-before.png) | ![The repaired panel shows both dialog triggers and an unobstructed City dropdown](docs/images/photoshop-dialog-after.png) | ![Clicking Open Dialog displays a centered confirmation with both actions visible](docs/images/photoshop-dialog-replay.png) |
 
-The agent corrected the dialog display rules, responsive container and navigation, then reopened the dialog and dismissed it in both themes. The full replay captured **96 states at six panel sizes in two themes, with zero outstanding measured UI defects or advisories**. The [dialog opened on demand](docs/images/dialog-open.png) is also captured as evidence. These are actual screenshots of the original and repaired sample in Playground.
+The agent fixed the dialog visibility, layout and navigation in the sample source. It then opened and dismissed the dialog at **six panel sizes in both themes**. Across **96 Playground states**, the reviewer found no remaining measured UI defects or advisories. All three captures above show the same 320 × 620 panel.
 
 ### InDesign · Find missing assets before packaging
 
@@ -134,7 +134,6 @@ The handoff includes the listing JSON, generated image files, release package id
 | Adobe WebView Sample | InDesign | Manifest icon references, visual preview and WebView limitations |
 | Adobe Panel Starter | InDesign | Overflow repair, design and polish retests, listing approval and dashboard recovery |
 | Sub Maker | Premiere Pro | Source fix, project tests, release rebuild, CCX validation and listing approvals |
-| Subitr | Premiere Pro | Interactive cue addition and editing, multiple panel sizes, exact CCX identity |
 
 **16 automated tests passed with Chromium enabled.** Independent agent runs also completed full review workflows on three existing plugins. See [VERIFICATION.md](VERIFICATION.md) for the sample provenance, observed issues, retests and coverage limits.
 
