@@ -10,7 +10,7 @@ An open-source AI agent skill for UXP developers. Find functional and visual bug
 [![MIT License](https://img.shields.io/badge/license-MIT-7c6cf2.svg)](LICENSE)
 [![Node.js](https://img.shields.io/badge/Node.js-20%2B-5fa04e.svg)](https://nodejs.org/)
 
-[Install for Claude Code, Codex, Cursor or Gemini CLI](#get-started) · [Real findings](#real-findings-across-adobe-hosts) · [Workflow](#review-workflow)
+[Install for Claude Code, Codex, Cursor or Gemini CLI](#get-started) · [Real findings](#real-findings-across-adobe-hosts) · [Workflow](#review-workflow) · [Project guide on UX Plugins](https://uxplugins.com/open-source/uxp-plugin-reviewer)
 
 </div>
 
